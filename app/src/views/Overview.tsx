@@ -139,7 +139,7 @@ function Weather() {
               ))}
             </tbody>
           </table>
-          <p className="mt-2 text-[12px] text-muted">Open-Meteo forecast, fetched {new Date(fc.fetchedAt!).toLocaleString()}.</p>
+          <p className="mt-2 text-[12px] text-muted">{fc.saved ? 'Saved forecast — unable to refresh; may be out of date. ' : ''}Open-Meteo forecast, fetched {new Date(fc.fetchedAt!).toLocaleString()}.</p>
         </div>
       )}
       {!loading && fc?.status !== 'ok' && (

@@ -2,7 +2,7 @@
 import { addDays, daysBetween, todayISO } from './time'
 
 export interface DayForecast { date: string; hi: number; lo: number; pop: number | null; code: number }
-export interface ForecastResult { status: 'ok' | 'out-of-range' | 'error'; town: DayForecast[]; crest: DayForecast[]; message?: string; fetchedAt?: string }
+export interface ForecastResult { status: 'ok' | 'out-of-range' | 'error'; town: DayForecast[]; crest: DayForecast[]; message?: string; fetchedAt?: string; saved?: boolean }
 
 const SPOTS = { town: [35.714, -83.51], crest: [35.611, -83.425] } as const
 
@@ -28,9 +28,15 @@ export function forecastFor(startDate: string, days: number): Promise<ForecastRe
     }
     try {
       const [town, crest] = await Promise.all([get(SPOTS.town[0], SPOTS.town[1]), get(SPOTS.crest[0], SPOTS.crest[1])])
-      return { status: 'ok', town, crest, fetchedAt: new Date().toISOString() }
+      const result: ForecastResult = { status: 'ok', town, crest, fetchedAt: new Date().toISOString() }
+      try { localStorage.setItem('smokies-forecast-' + key, JSON.stringify(result)) } catch { /* storage unavailable */ }
+      return result
     } catch (e) {
       cache.delete(key)
+      try {
+        const saved = JSON.parse(localStorage.getItem('smokies-forecast-' + key) || 'null') as ForecastResult | null
+        if (saved?.status === 'ok' && saved.fetchedAt && Array.isArray(saved.town) && Array.isArray(saved.crest)) return { ...saved, saved: true }
+      } catch { /* no usable saved forecast */ }
       return { status: 'error', town: [], crest: [], message: e instanceof Error ? e.message : 'Request failed' }
     }
   })()

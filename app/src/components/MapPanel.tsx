@@ -13,6 +13,8 @@ import { SOURCE_LABEL } from '../lib/routing'
 import { useTrip } from '../state/store'
 import { Badge, Button, Icon } from './ui'
 import { usd } from '../lib/budget'
+import { MAP_PACK, useOffline } from '../lib/offline'
+import { offlineStreetLayer } from '../lib/streetMap'
 
 // Inside the claude.ai viewer, map tiles from other websites are always blocked, so the online street map is hidden there.
 const IN_CLAUDE_VIEWER = typeof window !== 'undefined' && typeof (window as unknown as { claude?: { use?: unknown } }).claude?.use === 'function'
@@ -71,6 +73,7 @@ function stopColor(s: SchedStop): string {
 }
 
 export function MapPanel({ height = 520, compact = false }: { height?: number | string; compact?: boolean }) {
+  const offline = useOffline()
   const { scheds, selectedDay, setSelectedDay, focusStop, setFocusStop, trip } = useTrip()
   const el = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -78,7 +81,7 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
   const doneLayer = useRef<L.LayerGroup | null>(null)
   const liveLine = useRef<L.Polyline | null>(null)
   const vehicle = useRef<L.Marker | null>(null)
-  const streets = useRef<L.TileLayer | null>(null)
+  const streets = useRef<L.LayerGroup | null>(null)
   const baseLayers = useRef<{ terrain: ImageTileLayer; states: L.GeoJSON; park: L.GeoJSON } | null>(null)
   const boundsRef = useRef<L.LatLngBounds | null>(null)
   type Base = 'terrain' | 'streets' | 'satellite'
@@ -106,7 +109,8 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
   // ---------- map init ----------
   useEffect(() => {
     if (!el.current || mapRef.current) return
-    const map = L.map(el.current, { zoomControl: true, attributionControl: true, minZoom: 5, maxZoom: 16, zoomSnap: 0.25, wheelPxPerZoomLevel: 90 })
+    // Avoid Leaflet's delayed CSS zoom callback firing after a tab unmounts the map.
+    const map = L.map(el.current, { zoomAnimation: false, zoomControl: true, attributionControl: true, minZoom: 5, maxZoom: 16, zoomSnap: 0.25, wheelPxPerZoomLevel: 90 })
     mapRef.current = map
     map.attributionControl.setPrefix(false)
     map.attributionControl.addAttribution('Terrain: AWS Terrain Tiles · Roads & trails: <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> via OSRM')
@@ -128,11 +132,10 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
     map.on('zoomend', setZoomClass)
     map.fitBounds([[29.6, -90.6], [36.2, -82.6]])
     setZoomClass()
-    return () => { baseLayers.current?.terrain.dispose(); map.remove(); mapRef.current = null }
+    return () => { map.stop(); baseLayers.current?.terrain.dispose(); map.remove(); mapRef.current = null }
   }, [])
 
-  // ---------- base map: terrain (built in) with optional online tiles on top (website only) ----------
-  // Online tiles load only the small squares on screen, so they never strain phone memory.
+  // Draw the downloaded street pack from local storage; online tiles fill areas outside it.
   useEffect(() => {
     const map = mapRef.current, bl = baseLayers.current
     if (!map || !bl) return
@@ -144,6 +147,9 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
     if (streets.current) { streets.current.remove(); streets.current = null }
     setTileError(false)
     if (base === 'terrain') return
+    let canceled = false
+    const group = L.layerGroup().addTo(map)
+    streets.current = group
     let errors = 0
     const layer = sat
       ? L.tileLayer('https://tiles.maps.eox.at/wmts/1.0.0/s2cloudless-2023_3857/default/g/{z}/{y}/{x}.jpg', {
@@ -151,11 +157,17 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
           attribution: 'Satellite: <a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless 2023</a> by EOX (contains modified Copernicus Sentinel data 2023), CC BY-NC-SA 4.0',
         })
       : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, className: 'street-tiles', attribution: '© OpenStreetMap contributors' })
-    layer.on('tileerror', () => { errors++; if (errors > 3) setTileError(true) })
+    layer.on('tileerror', () => { errors++; if (errors > 3 && (sat || !offline.mapReady)) setTileError(true) })
     layer.on('tileload', () => setTileError(false))
-    layer.addTo(map)
-    streets.current = layer
-  }, [base])
+    if (offline.online) group.addLayer(layer)
+    else if (sat || !offline.mapReady) setTileError(true)
+    if (!sat && offline.mapReady) {
+      void offlineStreetLayer().then((saved) => {
+        if (!canceled && saved) { group.addLayer(saved); setTileError(false) }
+      }).catch(() => { if (!canceled) setTileError(true) })
+    }
+    return () => { canceled = true; group.remove() }
+  }, [base, offline.mapReady, offline.online])
 
   // ---------- draw routes & markers ----------
   useEffect(() => {
@@ -368,13 +380,17 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
           {!IN_CLAUDE_VIEWER && <div className="inline-flex overflow-hidden rounded-md border border-line" role="group" aria-label="Map style">
             {([['terrain', 'Terrain'], ['streets', 'Streets'], ['satellite', 'Satellite']] as const).map(([id, label]) => (
               <button key={id} aria-pressed={base === id} onClick={() => setBase(id)}
-                title={id === 'streets' ? 'OpenStreetMap street map (needs internet)' : id === 'satellite' ? 'Sentinel-2 satellite imagery (needs internet)' : 'Shaded relief (built in, works offline)'}
+                title={id === 'streets' ? 'Street map: downloaded Smokies region works offline' : id === 'satellite' ? 'Sentinel-2 satellite imagery (needs internet)' : 'Shaded relief (built in, works offline)'}
                 className={'px-2 py-0.5 text-[12px] font-semibold ' + (base === id ? 'bg-ink text-surface' : 'bg-surface text-muted hover:bg-sunk')}>{label}</button>
             ))}
           </div>}
         </div>
       </div>
 
+      {base === 'streets' && <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2 text-xs">
+        <span>{offline.mapReady ? 'Downloaded streets: Smokies + nearby towns. Outside this area needs service.' : 'Streets need service until you download the map.'}</span>
+        {offline.mapReady ? <Button size="sm" onClick={() => mapRef.current?.fitBounds(MAP_PACK.bounds)}>Show downloaded area</Button> : <a href="#offline" className="underline">Download for offline</a>}
+      </div>}
       <div className="relative">
         <div ref={el} style={{ height }} className="w-full" />
         {/* now-playing card */}

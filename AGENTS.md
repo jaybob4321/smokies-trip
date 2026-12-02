@@ -12,6 +12,9 @@ National Park Service campsites (no motels). The live site is **https://jaybob43
 
 ```
 /index.html        ← the published website (single self-contained file, served by GitHub Pages)
+/sw.js             ← generated offline service worker (keep beside index.html)
+/manifest.webmanifest, /icon.svg, /apple-touch-icon.png ← generated install assets
+/offline/          ← optional street-map pack + provenance; downloaded separately, never inline it
 /.nojekyll         ← keep: tells GitHub Pages to serve files as-is
 /README.md
 /AGENTS.md         ← this file
@@ -46,6 +49,7 @@ npm run site         # type-check + build, then copy app/dist/index.html → /in
 ```
 
 Then commit **both** the source changes under `app/` and the regenerated `/index.html`, and push to `main`.
+Also commit regenerated root install assets and `sw.js`, plus any changed `offline/` pack. See README.md for offline tests. Keep the worker scope relative to the GitHub Pages project path and never precache tile.openstreetmap.org tiles.
 GitHub Pages redeploys automatically in about 1–2 minutes.
 
 Never commit `app/node_modules/` or `app/dist/`.
