@@ -1,0 +1,84 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Layout: sticky top bar → section tabs → two-pane planner (itinerary | live map) that stacks on phones.
+   Palette: "Smoky" blue haze over spruce green, with an ember accent for the vehicle and live state. */
+:root {
+  --bg: 240 243 239;
+  --surface: 255 255 255;
+  --sunk: 231 236 231;
+  --ink: 25 36 32;
+  --muted: 84 100 94;
+  --line: 212 220 213;
+  --spruce: 33 84 66;
+  --haze: 70 101 142;
+  --ember: 191 90 38;
+  --moss: 96 128 52;
+  --ok: 40 120 76;
+  --warn: 166 108 10;
+  --bad: 178 50 40;
+  --map-bg: 226 232 226;
+  --terrain-filter: none;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --bg: 16 21 19; --surface: 24 31 28; --sunk: 31 40 36; --ink: 226 233 228; --muted: 148 164 156; --line: 48 60 54;
+    --spruce: 128 186 158; --haze: 140 168 208; --ember: 236 140 86; --moss: 162 194 112; --ok: 112 192 142; --warn: 226 176 76; --bad: 238 116 100;
+    --map-bg: 30 38 34; --terrain-filter: brightness(0.58) saturate(0.85) contrast(1.05);
+    color-scheme: dark;
+  }
+}
+:root[data-theme='dark'] {
+  --bg: 16 21 19; --surface: 24 31 28; --sunk: 31 40 36; --ink: 226 233 228; --muted: 148 164 156; --line: 48 60 54;
+  --spruce: 128 186 158; --haze: 140 168 208; --ember: 236 140 86; --moss: 162 194 112; --ok: 112 192 142; --warn: 226 176 76; --bad: 238 116 100;
+  --map-bg: 30 38 34; --terrain-filter: brightness(0.58) saturate(0.85) contrast(1.05);
+  color-scheme: dark;
+}
+
+html, body { background: rgb(var(--bg)); color: rgb(var(--ink)); }
+body { font-family: 'Source Sans 3', system-ui, -apple-system, 'Segoe UI', sans-serif; font-size: 15px; line-height: 1.5; -webkit-font-smoothing: antialiased; }
+body::before { content: ''; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 1001; background: rgb(var(--surface)); }
+h1, h2, h3 { text-wrap: balance; }
+.tnum { font-variant-numeric: tabular-nums; }
+.gutter { padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px)); }
+.eyebrow { font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; text-transform: uppercase; letter-spacing: 0.08em; font-size: 12px; font-weight: 600; color: rgb(var(--muted)); }
+
+:focus-visible { outline: 2px solid rgb(var(--haze)); outline-offset: 2px; border-radius: 4px; }
+
+input, select, textarea { background: rgb(var(--surface)); color: rgb(var(--ink)); border: 1px solid rgb(var(--line)); border-radius: 6px; padding: 6px 8px; font: inherit; min-width: 0; }
+input[type='range'] { padding: 0; border: 0; accent-color: rgb(var(--spruce)); }
+input[type='checkbox'] { accent-color: rgb(var(--spruce)); width: 16px; height: 16px; }
+label { min-width: 0; }
+
+/* trail-sign style marker used for day numbers */
+.sign { font-family: 'Barlow Semi Condensed', 'Arial Narrow', sans-serif; font-weight: 700; letter-spacing: 0.02em; }
+
+/* Leaflet */
+.leaflet-container { background: rgb(var(--map-bg)); font: inherit; }
+.terrain-grid { filter: var(--terrain-filter); }
+.street-tiles { filter: var(--terrain-filter); }
+.leaflet-popup-content-wrapper, .leaflet-popup-tip { background: rgb(var(--surface)); color: rgb(var(--ink)); box-shadow: 0 4px 18px rgb(0 0 0 / 0.25); }
+.leaflet-popup-content { margin: 10px 12px; font-size: 13px; line-height: 1.4; }
+.leaflet-control-attribution { background: rgb(var(--surface) / 0.8) !important; color: rgb(var(--muted)) !important; font-size: 10px; }
+.leaflet-control-attribution a { color: rgb(var(--haze)) !important; }
+.leaflet-bar a { background: rgb(var(--surface)); color: rgb(var(--ink)); border-color: rgb(var(--line)); }
+.leaflet-bar a:hover { background: rgb(var(--sunk)); }
+
+.pin { display: grid; place-items: center; border-radius: 999px; font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 700; font-size: 13px; color: #fff; border: 2px solid #fff; box-shadow: 0 1px 4px rgb(0 0 0 / 0.45); }
+.pin-active { outline: 3px solid rgb(var(--ember)); outline-offset: 1px; }
+.pin-lodge { border-radius: 6px; }
+.town-label { font-family: 'Barlow Semi Condensed', sans-serif; font-weight: 600; font-size: 12px; color: rgb(var(--ink) / 0.75); text-shadow: 0 0 3px rgb(var(--bg)), 0 0 3px rgb(var(--bg)); white-space: nowrap; pointer-events: none; }
+.zoom-low .town-minor { display: none; }
+.streets-mode .town-label { display: none; }
+.sat-mode .town-label { color: #fff; text-shadow: 0 0 3px #000, 0 0 3px #000, 0 0 6px #000; }
+.vehicle { filter: drop-shadow(0 2px 3px rgb(0 0 0 / 0.5)); transition: transform 0.05s linear; }
+
+@media (prefers-reduced-motion: reduce) { * { scroll-behavior: auto !important; } }
+
+@media print {
+  .no-print { display: none !important; }
+  body { background: #fff; color: #000; }
+  .print-page { break-after: page; }
+}
