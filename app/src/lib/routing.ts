@@ -42,12 +42,13 @@ const LIVE_KEY = 'smokies-live-routes-v1'
 let live: Record<string, LiveEntry> = {}
 try { live = JSON.parse(localStorage.getItem(LIVE_KEY) || '{}') } catch { live = {} }
 const pending = new Set<string>()
+const tasks = new Map<string, Promise<boolean>>()
 const listeners = new Set<() => void>()
 let version = 0
 export const routingVersion = () => version
 export function subscribeRouting(fn: () => void) { listeners.add(fn); return () => { listeners.delete(fn) } }
 const bump = () => { version++; listeners.forEach((f) => f()) }
-const persist = () => { try { localStorage.setItem(LIVE_KEY, JSON.stringify(live)) } catch { /* storage unavailable */ } }
+const persist = () => { try { localStorage.setItem(LIVE_KEY, JSON.stringify(live)); return true } catch { return false } }
 
 export type LiveStatus = 'idle' | 'loading' | 'failed'
 export function liveStatus(a: Endpoint, b: Endpoint): LiveStatus {
@@ -58,24 +59,57 @@ export function liveStatus(a: Endpoint, b: Endpoint): LiveStatus {
   return 'idle'
 }
 
-async function fetchLive(a: Endpoint, b: Endpoint) {
+async function fetchLive(a: Endpoint, b: Endpoint, signal?: AbortSignal): Promise<boolean> {
   const k = `${a.key}>${b.key}`
-  if (pending.has(k)) return
+  if (pending.has(k)) return tasks.get(k) ?? false
+  if (signal?.aborted) return false
   pending.add(k); bump()
   const ctl = new AbortController()
+  const cancel = () => ctl.abort()
+  signal?.addEventListener('abort', cancel, { once: true })
   const timer = setTimeout(() => ctl.abort(), 9000)
+  const task = (async () => {
   try {
     const url = `https://router.project-osrm.org/route/v1/driving/${a.ll[1]},${a.ll[0]};${b.ll[1]},${b.ll[0]}?overview=full&geometries=polyline`
     const r = await fetch(url, { signal: ctl.signal })
+    if (!r.ok) throw new Error(`HTTP ${r.status}`)
     const j = await r.json()
-    if (j.code !== 'Ok') throw new Error(j.code)
+    if (j.code !== 'Ok' || !Number.isFinite(j.routes?.[0]?.distance) || !Number.isFinite(j.routes?.[0]?.duration) || typeof j.routes?.[0]?.geometry !== 'string') throw new Error('No road route returned')
     live[k] = { d: j.routes[0].distance, t: j.routes[0].duration, g: j.routes[0].geometry }
+    decoded.delete(k)
+    return persist()
   } catch {
-    live[k] = { failed: Date.now() }
+    if (!signal?.aborted) live[k] = { failed: Date.now() }
+    return false
   } finally {
     clearTimeout(timer)
-    pending.delete(k); persist(); bump()
+    signal?.removeEventListener('abort', cancel)
+    pending.delete(k); tasks.delete(k); bump()
   }
+  })()
+  tasks.set(k, task)
+  return task
+}
+
+/** True only for bundled routes or live geometry actually persisted on this device. */
+export function roadRouteSaved(a: Endpoint, b: Endpoint): boolean {
+  if (a.key === b.key || (a.node && b.node && ROUTES[`${a.node}>${b.node}`])) return true
+  try {
+    const entry = JSON.parse(localStorage.getItem(LIVE_KEY) || '{}')[`${a.key}>${b.key}`]
+    return !!entry && typeof entry.g === 'string' && Number.isFinite(entry.d) && Number.isFinite(entry.t)
+  } catch { return false }
+}
+
+export async function saveRoadRoute(a: Endpoint, b: Endpoint, signal?: AbortSignal): Promise<boolean> {
+  if (roadRouteSaved(a, b)) return true
+  return fetchLive(a, b, signal)
+}
+
+export function savedRoadRouteKeys(): string[] {
+  try {
+    const entries = JSON.parse(localStorage.getItem(LIVE_KEY) || '{}') as Record<string, LiveEntry>
+    return Object.entries(entries).filter(([, e]) => e && 'g' in e && typeof e.g === 'string' && Number.isFinite(e.d) && Number.isFinite(e.t)).map(([key]) => key)
+  } catch { return [] }
 }
 
 export function retryLive(a: Endpoint, b: Endpoint) {
@@ -93,10 +127,6 @@ export function getLeg(a: Endpoint, b: Endpoint): Leg {
       if (!c) { c = decodePolyline(r[2]); decoded.set(k, c) }
       return { from: a.key, to: b.key, distM: r[0], durS: r[1], coords: c, source: 'stored' }
     }
-    const i = MIDX[a.node], j = MIDX[b.node]
-    if (i !== undefined && j !== undefined && MATRIX.dist[i][j]) {
-      return { from: a.key, to: b.key, distM: MATRIX.dist[i][j], durS: MATRIX.dur[i][j], coords: [a.ll, b.ll], source: 'matrix' }
-    }
   }
   const e = live[k]
   if (e && 'g' in e) {
@@ -104,7 +134,13 @@ export function getLeg(a: Endpoint, b: Endpoint): Leg {
     if (!c) { c = decodePolyline(e.g); decoded.set(k, c) }
     return { from: a.key, to: b.key, distM: e.d, durS: e.t, coords: c, source: 'live' }
   }
-  if (!e && typeof window !== 'undefined') queueMicrotask(() => void fetchLive(a, b))
+  if (a.node && b.node) {
+    const i = MIDX[a.node], j = MIDX[b.node]
+    if (i !== undefined && j !== undefined && MATRIX.dist[i][j]) {
+      return { from: a.key, to: b.key, distM: MATRIX.dist[i][j], durS: MATRIX.dur[i][j], coords: [a.ll, b.ll], source: 'matrix' }
+    }
+  }
+  if (!e && typeof window !== 'undefined' && navigator.onLine) queueMicrotask(() => void fetchLive(a, b))
   return { from: a.key, to: b.key, distM: haversine(a.ll, b.ll), durS: null, coords: [a.ll, b.ll], source: 'straight' }
 }
 

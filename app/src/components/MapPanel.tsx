@@ -13,7 +13,7 @@ import { SOURCE_LABEL } from '../lib/routing'
 import { useTrip } from '../state/store'
 import { Badge, Button, Icon } from './ui'
 import { usd } from '../lib/budget'
-import { MAP_PACK, useOffline } from '../lib/offline'
+import { MAP_PACK, MAP_PACKS, useOffline } from '../lib/offline'
 import { offlineStreetLayer } from '../lib/streetMap'
 
 // Inside the claude.ai viewer, map tiles from other websites are always blocked, so the online street map is hidden there.
@@ -74,6 +74,7 @@ function stopColor(s: SchedStop): string {
 
 export function MapPanel({ height = 520, compact = false }: { height?: number | string; compact?: boolean }) {
   const offline = useOffline()
+  const savedMapIds = MAP_PACKS.filter((p) => offline.savedIds.includes(p.id)).map((p) => p.id).join(',')
   const { scheds, selectedDay, setSelectedDay, focusStop, setFocusStop, trip } = useTrip()
   const el = useRef<HTMLDivElement>(null)
   const mapRef = useRef<L.Map | null>(null)
@@ -157,17 +158,17 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
           attribution: 'Satellite: <a href="https://s2maps.eu" target="_blank" rel="noreferrer">Sentinel-2 cloudless 2023</a> by EOX (contains modified Copernicus Sentinel data 2023), CC BY-NC-SA 4.0',
         })
       : L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 18, className: 'street-tiles', attribution: '© OpenStreetMap contributors' })
-    layer.on('tileerror', () => { errors++; if (errors > 3 && (sat || !offline.mapReady)) setTileError(true) })
+    layer.on('tileerror', () => { errors++; if (errors > 3 && (sat || !savedMapIds)) setTileError(true) })
     layer.on('tileload', () => setTileError(false))
     if (offline.online) group.addLayer(layer)
-    else if (sat || !offline.mapReady) setTileError(true)
-    if (!sat && offline.mapReady) {
+    else if (sat || !savedMapIds) setTileError(true)
+    if (!sat && savedMapIds) {
       void offlineStreetLayer().then((saved) => {
         if (!canceled && saved) { group.addLayer(saved); setTileError(false) }
       }).catch(() => { if (!canceled) setTileError(true) })
     }
     return () => { canceled = true; group.remove() }
-  }, [base, offline.mapReady, offline.online])
+  }, [base, savedMapIds, offline.online])
 
   // ---------- draw routes & markers ----------
   useEffect(() => {
@@ -388,8 +389,10 @@ export function MapPanel({ height = 520, compact = false }: { height?: number | 
       </div>
 
       {base === 'streets' && <div className="flex flex-wrap items-center gap-2 border-t border-line px-3 py-2 text-xs">
-        <span>{offline.mapReady ? 'Downloaded streets: Smokies + nearby towns. Outside this area needs service.' : 'Streets need service until you download the map.'}</span>
-        {offline.mapReady ? <Button size="sm" onClick={() => mapRef.current?.fitBounds(MAP_PACK.bounds)}>Show downloaded area</Button> : <a href="#offline" className="underline">Download for offline</a>}
+        <span>{savedMapIds ? `Downloaded: ${MAP_PACKS.filter((p) => offline.savedIds.includes(p.id)).map((p) => p.title).join(' · ')}. Major detours outside coverage need service.` : 'Streets need service until you download a map.'}</span>
+        {offline.mapReady && <Button size="sm" onClick={() => mapRef.current?.fitBounds(MAP_PACK.bounds)}>Show downloaded area</Button>}
+        {MAP_PACKS.filter((p) => p.id !== 'park' && offline.savedIds.includes(p.id)).map((p) => <Button key={p.id} size="sm" onClick={() => mapRef.current?.fitBounds(p.bounds)}>Show {p.id === 'outbound' ? 'drive there' : 'drive home'}</Button>)}
+        <a href="#offline" className="underline">Manage downloads</a>
       </div>}
       <div className="relative">
         <div ref={el} style={{ height }} className="w-full" />

@@ -1,5 +1,5 @@
 // Replaced with an index.html content hash by copy-site.mjs.
-const SHELL = 'smokies-shell-c738b7cb0ec49f29'
+const SHELL = 'smokies-shell-6e6f150e9c433394'
 const INDEX = new URL('index.html', self.registration.scope).href
 const ASSETS = ['index.html', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png'].map((p) => new URL(p, self.registration.scope).href)
 self.addEventListener('install', (event) => {

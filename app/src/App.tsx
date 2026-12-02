@@ -9,7 +9,7 @@ import { ChecklistView } from './views/ChecklistView'
 import { ControlsView } from './views/ControlsView'
 import { PrintView } from './views/PrintView'
 import { OfflineView } from './views/OfflineView'
-import { useOffline } from './lib/offline'
+import { ASSETS, useOffline } from './lib/offline'
 import { usd } from './lib/budget'
 import { addDays, fmtDate } from './lib/time'
 import { cx } from './components/ui'
@@ -72,7 +72,7 @@ function Shell() {
               <span className="hidden truncate text-[13px] text-muted sm:inline">Great Smoky Mountains · {fmtDate(trip.startDate, { month: 'short', day: 'numeric' })}–{fmtDate(end, { month: 'short', day: 'numeric' })}{trip.datesConfirmed ? '' : ' (placeholder)'}</span>
             </button>
             <div className="ml-auto flex items-center gap-3">
-              <button className="text-[12px] underline" onClick={() => go('offline')}>{offline.online ? (offline.appReady && offline.mapReady ? 'Offline ready' : 'Save offline') : 'Offline'}</button>
+              <button className="text-[12px] underline" onClick={() => go('offline')}>{offline.online ? (offline.appReady && ASSETS.every((a) => offline.savedIds.includes(a.id)) ? 'Offline ready' : 'Save offline') : 'Offline'}</button>
               <span className={cx('text-[12px]', saveState === 'unavailable' ? 'text-warn' : 'text-muted')}>{saveState === 'saved' ? 'Saved' : saveState === 'unsaved' ? 'Saving…' : 'Not saved'}</span>
               <button onClick={() => go('budget')} className={cx('rounded-md px-2.5 py-1 text-[13px] font-semibold tnum', budget.over ? 'bg-bad text-surface' : 'bg-sunk text-ink')} title="Planned vs. budget">
                 {usd(budget.planned)} / {usd(trip.settings.budget)}

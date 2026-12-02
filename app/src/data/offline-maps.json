@@ -1,0 +1,59 @@
+[
+  {
+    "id": "park",
+    "title": "Smokies + nearby towns",
+    "path": "offline/smokies-streets-20261201.pmtiles",
+    "bounds": [
+      [
+        35.25,
+        -84.15
+      ],
+      [
+        35.95,
+        -82.85
+      ]
+    ],
+    "maxZoom": 14,
+    "description": "Park, Gatlinburg, Pigeon Forge, Townsend, Cherokee, Bryson City, Maggie Valley and Cataloochee.",
+    "bytes": 16384857,
+    "sha256": "e4d94e09e3ad01eac13608b41f8e6d599073136292c27eb12aee154b6ea8c158"
+  },
+  {
+    "id": "outbound",
+    "title": "Drive to the Smokies",
+    "path": "offline/outbound-streets-20261201.pmtiles",
+    "bounds": [
+      [
+        29.882222174167786,
+        -90.27478545378553
+      ],
+      [
+        35.866701752370325,
+        -83.57768429775494
+      ]
+    ],
+    "maxZoom": 13,
+    "description": "About 12 km either side of the planned Metairie–Hattiesburg–Birmingham–Chattanooga–Sweetwater–Cades Cove route.",
+    "bytes": 29734879,
+    "sha256": "05b594981170ece8f0992a2559b9a290f60d7dbb2b8b7576be354e7911dbfbe1"
+  },
+  {
+    "id": "return",
+    "title": "Drive home",
+    "path": "offline/return-streets-20261201.pmtiles",
+    "bounds": [
+      [
+        29.883250536096067,
+        -90.27846694633759
+      ],
+      [
+        35.66683421514408,
+        -83.16735840299143
+      ]
+    ],
+    "maxZoom": 13,
+    "description": "About 12 km either side of the planned Smokemont–Road to Nowhere–Clayton–Atlanta–Montgomery–Evergreen–Metairie route.",
+    "bytes": 33902878,
+    "sha256": "206c4424cbe1ee4bbe908a19d29047d9cde80f873d72a62b4a83c6d102aa55d9"
+  }
+]

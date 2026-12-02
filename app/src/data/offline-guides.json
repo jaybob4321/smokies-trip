@@ -1,0 +1,56 @@
+[
+  {
+    "id": "guide-park",
+    "title": "Official NPS park map",
+    "path": "offline/guides/park.pdf",
+    "bytes": 6221950,
+    "sha256": "7cc2dc86a08f2b506f0900170e5e242247ca245e2c80dad44cdf037d0d27b933",
+    "source": "https://www.nps.gov/grsm/planyourvisit/upload/grsmmap_2024_reduced_508.pdf",
+    "type": "guide"
+  },
+  {
+    "id": "guide-trails",
+    "title": "Official NPS trail map",
+    "path": "offline/guides/trails.pdf",
+    "bytes": 3846271,
+    "sha256": "f9d93d8f0d91bdf5868949c30c2875a8fea4531dfa19d07fe1a18e563db83486",
+    "source": "https://www.nps.gov/grsm/planyourvisit/upload/GRSM_Trail_Map.pdf",
+    "type": "guide"
+  },
+  {
+    "id": "guide-area",
+    "title": "Official NPS area map",
+    "path": "offline/guides/area.pdf",
+    "bytes": 2245584,
+    "sha256": "2565aeb29220fe646e1dddf6c51bb08819cfae1206fcd016e66f1121f23bfd1a",
+    "source": "https://www.nps.gov/grsm/planyourvisit/upload/GRSM_Area_Map.pdf",
+    "type": "guide"
+  },
+  {
+    "id": "guide-cades",
+    "title": "Cades Cove campground map",
+    "path": "offline/guides/cades.pdf",
+    "bytes": 908597,
+    "sha256": "c815e70caaeb2181a14f7beabdb55f2442db750cdf8f8ba6a3dd8c34661dec4f",
+    "source": "https://www.nps.gov/grsm/planyourvisit/upload/Cades_Cove_Campground_Map-2.pdf",
+    "type": "guide"
+  },
+  {
+    "id": "guide-elkmont",
+    "title": "Elkmont campground map",
+    "path": "offline/guides/elkmont.pdf",
+    "bytes": 1307610,
+    "sha256": "2052c87b263a3a659065650b4924c6cd18143a3a93e68500cd5dd726aff838c5",
+    "source": "https://www.nps.gov/grsm/planyourvisit/upload/Elkmont_Campground_Map-2.pdf",
+    "type": "guide"
+  },
+  {
+    "id": "guide-smokemont",
+    "title": "Smokemont campground map",
+    "path": "offline/guides/smokemont.pdf",
+    "bytes": 876504,
+    "sha256": "f01b61209d9fa8f0f5b996c2a8014ea59e6ec77eb37c7722427dd579d5fc994d",
+    "source": "https://www.nps.gov/grsm/planyourvisit/upload/Smokemont_Campground_Map-2.pdf",
+    "type": "guide"
+  }
+]
