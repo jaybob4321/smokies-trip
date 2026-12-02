@@ -1,11 +1,12 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, useSyncExternalStore, type ReactNode } from 'react'
 import type { Trip } from '../types'
-import { sampleTrip } from '../data/sampleTrip'
+import { sampleTrip, septemberTiming } from '../data/sampleTrip'
 import { computeBudget, type Budget } from '../lib/budget'
 import { scheduleTrip, type DaySched } from '../lib/schedule'
 import { routingVersion, subscribeRouting } from '../lib/routing'
 
-const KEY = 'smokies-trip-v6'
+const KEY = 'smokies-trip-v7'
+const V6_KEY = 'smokies-trip-v6'
 const V5_KEY = 'smokies-trip-v5'
 const V4_KEY = 'smokies-trip-v4'
 const V3_KEY = 'smokies-trip-v3'
@@ -46,6 +47,20 @@ function loadInitial(): { trip: Trip; restored: boolean; previous?: Trip; previo
       const t = JSON.parse(raw)
       if (validateTrip(t)) return { trip: { ...fresh, ...t, checklist: patchChecklist(t.checklist, fresh), settings: { ...fresh.settings, ...t.settings } }, restored: true }
     } catch { /* corrupted: fall back */ }
+  }
+  // Keep the complete saved trip and all personal choices. Only replace the old,
+  // unconfirmed April placeholder; explicitly chosen dates are left alone.
+  const v6 = safeGet(V6_KEY)
+  if (v6) {
+    try {
+      const t = JSON.parse(v6)
+      if (validateTrip(t)) {
+        const useSeptember = !t.datesConfirmed && t.startDate === '2027-04-19'
+        const trip: Trip = { ...fresh, ...t, checklist: patchChecklist(t.checklist, fresh), settings: { ...fresh.settings, ...t.settings },
+          ...(useSeptember ? { startDate: fresh.startDate, datesConfirmed: true, days: septemberTiming(t.days) } : {}) }
+        return { trip, restored: true, previous: t, previousKey: V6_KEY, previousLabel: 'Before September 2027 date selection' }
+      }
+    } catch { /* corrupted: try earlier versions */ }
   }
   // Upgrade any saved 7-day plan to the 8-day itinerary. The person's own choices (checklist, settings, rates,
   // home, custom stops, confirmed dates, extra ideas) carry over; the old plan is kept under Saved versions.

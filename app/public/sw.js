@@ -25,6 +25,13 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     // The HTML is self-contained. Cache first makes mountain startup immediate.
     const saved = await (await caches.open(SHELL)).match(navigation ? INDEX : path)
-    return saved || fetch(event.request)
+    if (!saved) return fetch(event.request)
+    // Materialize cached bytes before handing them to a new page. This avoids
+    // handing WebKit a disk-backed response stream as its last client closes.
+    const bytes = await saved.arrayBuffer()
+    const headers = new Headers(saved.headers)
+    headers.delete('Content-Encoding')
+    headers.delete('Content-Length')
+    return new Response(bytes, { status: saved.status, statusText: saved.statusText, headers })
   })())
 })

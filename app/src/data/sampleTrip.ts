@@ -13,7 +13,7 @@ const day = (title: string, departTime: string, lodgingId: string, stops: Stop[]
   id: uid('d'), title, departTime, lodgingId, stops, notes,
 })
 
-/** Example itinerary. Every price is an estimate and every date is a placeholder until you change it. */
+/** Selected September itinerary. Prices are estimates; no reservations are implied. */
 export function sampleDays(): Day[] {
   return [
     day('Drive to the Smokies', '05:00', 'camp-cades', [
@@ -23,21 +23,21 @@ export function sampleDays(): Day[] {
       makeStop('chattanooga', 30),
       makeStop('sweetwater'),
     ], 'Longest day of the trip. Swap drivers if you can; a break about every 2 hours is built in. Quick cooler dinner when you reach camp.'),
-    day('Cades Cove & the quiet side', '06:15', 'camp-cades', [
-      makeStop('cades-entry', 50, 'Enter around sunrise for wildlife.'),
+    day('Cades Cove & the quiet side', '07:20', 'camp-cades', [
+      makeStop('cades-entry', 30, 'Enter around the September sunrise; wait if the loop gate has not opened yet.'),
       makeStop('oliver'),
       makeStop('abrams'),
       makeStop('cades-picnic'),
-      makeStop('cablemill', 35),
+      makeStop('cablemill', 25),
       makeStop('spruceflat'),
       makeStop('sinks'),
       makeStop('meigs'),
-      makeStop('metcalf', 40, 'Short walk to the Little Greenbrier School.'),
-      makeStop('elkmont', 60),
+      makeStop('metcalf', 25, 'Short walk to the Little Greenbrier School.'),
+      makeStop('elkmont', 30),
       makeStop('townsend'),
       makeStop('lookrock', 60, 'Sunset from the tower. Bring the headlamp for the walk back.'),
     ]),
-    day('Newfound Gap Road to the crest', '06:30', 'camp-elkmont', [
+    day('Newfound Gap Road to the crest', '06:15', 'camp-elkmont', [
       makeStop('sugarlands', 20, 'Show the parking tag; check road status.'),
       makeStop('alum', 240, 'Start by 8 am for parking. Pack lunch for the bluffs.'),
       makeStop('newfound'),
@@ -52,7 +52,7 @@ export function sampleDays(): Day[] {
       makeStop('chimneys', 150, 'Very steep. The lot fills early, so you may have to wait a few minutes for a space.'),
       makeStop('sugarlands', 30, 'Easy wind-down: exhibits, the park film and restrooms.'),
     ], 'Big climbing day (about 2,900 ft). Cooler dinner and an easy evening at camp. Second night at Elkmont.'),
-    day('Roaring Fork, Greenbrier, then North Carolina', '07:30', 'camp-smokemont', [
+    day('Roaring Fork, Greenbrier, then North Carolina', '07:15', 'camp-smokemont', [
       makeStop('ogle', 30),
       makeStop('grotto'),
       makeStop('porters', 150, 'Pack lunch for the trail.'),
@@ -62,14 +62,14 @@ export function sampleDays(): Day[] {
       makeStop('soco'),
       makeStop('waterrock', 45, 'Sunset on the Blue Ridge Parkway.'),
     ], 'Pack up the Elkmont site before leaving. Cooler dinner at Waterrock Knob or Smokemont.'),
-    day('Cherokee, Deep Creek & Bryson City', '09:45', 'camp-smokemont', [
+    day('Cherokee, Deep Creek & Bryson City', '09:00', 'camp-smokemont', [
       makeStop('museumcherokee'),
       makeStop('luftee-river', 90),
       makeStop('deepcreek', 210, 'Full walk: Tom Branch, Indian Creek and Juney Whank Falls. Picnic lunch by the creek.'),
       makeStop('brysoncity', 120, 'Stroll Main Street and the old depot, then dinner.'),
       makeStop('oconaluftee', 60, 'Elk often graze the fields here at dusk.'),
     ]),
-    day('Cataloochee Valley: history & elk at dusk', '11:30', 'camp-smokemont', [
+    day('Cataloochee Valley: history & elk at dusk', '11:00', 'camp-smokemont', [
       makeStop('oconaluftee-picnic', 30, 'Early lunch from the cooler before the drive (or pack it for the Palmer House lawn).'),
       makeStop('maggie-gas'),
       makeStop('palmer-house'),
@@ -77,9 +77,9 @@ export function sampleDays(): Day[] {
       makeStop('beech-grove'),
       makeStop('caldwell-house'),
       makeStop('woody', 105),
-      makeStop('catal-elk', 90, 'Leave by about 7:30 pm so the gravel stretch is behind you before dark.'),
+      makeStop('catal-elk', 90, 'Leave by about 7 pm for the earlier September sunset; get through the gravel stretch before dark.'),
     ], 'Slow morning at camp. No gas, food or cell service in Cataloochee: fill up in Maggie Valley and bring snacks and water.'),
-    day('Road to Nowhere, then drive home', '05:30', 'home', [
+    day('Road to Nowhere, then drive home', '05:45', 'home', [
       makeStop('road-to-nowhere', 45, 'Arrive around sunrise; walk through the tunnel with your headlamp.'),
       makeStop('clayton'),
       makeStop('atlanta'),
@@ -87,7 +87,7 @@ export function sampleDays(): Day[] {
       makeStop('montgomery'),
       makeStop('evergreen'),
       makeStop('ms-welcome-i10'),
-    ], 'Second long drive with a break about every 2 hours. Pack up the Smokemont site the night before and leave by 5:30 am.'),
+    ], 'Second long drive with a break about every 2 hours. Pack up the Smokemont site the night before and leave by 5:45 am. The September sunrise stop puts arrival home around 9:35 pm Central, before traffic or extra breaks.'),
   ]
 }
 
@@ -181,7 +181,23 @@ export function sampleChecklist(): ChecklistItem[] {
   ]
 }
 
-export const DEFAULT_START = '2027-04-19'
+export const DEFAULT_START = '2027-09-20'
+
+/** Update only recognizable, unedited April timing; keep personal stops and edits. */
+export function septemberTiming(days: Day[]): Day[] {
+  const fresh = sampleDays()
+  const previousDepart = ['05:00', '06:15', '06:30', '06:45', '07:30', '09:45', '11:30', '05:30']
+  const oldDurations: Record<string, number> = { 'cades-entry': 50, cablemill: 35, metcalf: 40, elkmont: 60 }
+  return days.map((d, i) => {
+    const next = fresh[i]
+    if (!next || d.title !== next.title || d.departTime !== previousDepart[i] || d.stops.map((s) => s.placeId).join('|') !== next.stops.map((s) => s.placeId).join('|')) return d
+    return { ...d, departTime: next.departTime, stops: d.stops.map((s) => {
+      const replacement = next.stops.find((n) => n.placeId === s.placeId)!
+      return { ...s, ...(i === 1 && s.durationMin === oldDurations[s.placeId] ? { durationMin: replacement.durationMin } : {}),
+        ...(s.note === 'Enter around sunrise for wildlife.' || s.note === 'Leave by about 7:30 pm so the gravel stretch is behind you before dark.' ? { note: replacement.note } : {}) }
+    }), ...(i === 7 && d.notes.includes('leave by 5:30 am') ? { notes: next.notes } : {}) }
+  })
+}
 
 export function sampleTrip(): Trip {
   return {
@@ -189,7 +205,7 @@ export function sampleTrip(): Trip {
     name: 'Mountain Trip',
     destination: 'Great Smoky Mountains (TN / NC)',
     startDate: DEFAULT_START,
-    datesConfirmed: false,
+    datesConfirmed: true,
     home: { name: 'Metairie, LA', lat: 29.98999, lon: -90.15054 },
     days: sampleDays(),
     unscheduled: [makeStop('pancakepantry', 50, 'Breakfast treat: about $20 with parking'), makeStop('peters', 45, 'Breakfast treat: about $14'), makeStop('gatlinburg'), makeStop('cades-entry', 60, 'Second loop at dusk')],

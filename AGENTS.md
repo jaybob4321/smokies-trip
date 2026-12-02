@@ -71,7 +71,7 @@ Never commit `app/node_modules/` or `app/dist/`.
   (add the new pairs to its `CHAINS` list). Without that the app falls back to a live OSRM request, and
   shows a straight line and "time unknown" when offline.
 - **Changing the default itinerary:** people's own copies live in their browser's localStorage under
-  `smokies-trip-v6`. If you change `sampleTrip.ts` in a way existing users should receive, bump the key
+  `smokies-trip-v7`. If you change `sampleTrip.ts` in a way existing users should receive, bump the key
   in `state/store.tsx` and add an upgrade step there that keeps their checklist, settings, rates, home
   location and custom stops (see the existing upgrade code for the pattern).
 - Run `npm run build` (includes `tsc -b`) before committing; it must pass with no type errors.
@@ -87,4 +87,4 @@ Never commit `app/node_modules/` or `app/dist/`.
 7. Cataloochee Valley (Palmer House, Palmer Chapel, Beech Grove School, Caldwell House, Woody Place, elk at dusk) → Smokemont
 8. Road to Nowhere tunnel at sunrise, then drive home with rest stops (Clayton GA, Atlanta, AL Welcome Center I-85, Montgomery, Evergreen, MS Welcome Center I-10)
 
-Dates are placeholders (Apr 19–26, 2027) until the owner sets real ones in Trip controls.
+Selected dates: September 20–27, 2027 (chosen by the owner; reservations are not implied). September sunrise/sunset timing is included. v6 plans migrate without losing personal settings, checklist, custom stops, home, rates or downloads; explicitly confirmed dates are preserved.

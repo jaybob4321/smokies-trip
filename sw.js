@@ -1,5 +1,5 @@
 // Replaced with an index.html content hash by copy-site.mjs.
-const SHELL = 'smokies-shell-6e6f150e9c433394'
+const SHELL = 'smokies-shell-07b6988ce4e9d20d'
 const INDEX = new URL('index.html', self.registration.scope).href
 const ASSETS = ['index.html', 'manifest.webmanifest', 'icon.svg', 'apple-touch-icon.png'].map((p) => new URL(p, self.registration.scope).href)
 self.addEventListener('install', (event) => {
@@ -25,6 +25,13 @@ self.addEventListener('fetch', (event) => {
   event.respondWith((async () => {
     // The HTML is self-contained. Cache first makes mountain startup immediate.
     const saved = await (await caches.open(SHELL)).match(navigation ? INDEX : path)
-    return saved || fetch(event.request)
+    if (!saved) return fetch(event.request)
+    // Materialize cached bytes before handing them to a new page. This avoids
+    // handing WebKit a disk-backed response stream as its last client closes.
+    const bytes = await saved.arrayBuffer()
+    const headers = new Headers(saved.headers)
+    headers.delete('Content-Encoding')
+    headers.delete('Content-Length')
+    return new Response(bytes, { status: saved.status, statusText: saved.statusText, headers })
   })())
 })

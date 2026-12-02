@@ -2,6 +2,8 @@
 
 Interactive planner for an 8-day car-camping road trip from Metairie, LA to the Great Smoky Mountains.
 
+Selected dates: **September 20–27, 2027**. The default timetable is adjusted for September sunrise, sunset and dusk wildlife stops, with every original stop retained. Cades Cove starts around sunrise; short history stops have tighter visits to reach Look Rock before sunset. Estimated total remains $682.53. Dates do not imply reservations. v7 upgrades unconfirmed April placeholders and recognizable default timing while preserving checklist, personal settings, rates, home, custom stops, edited timing and confirmed dates. The v6 trip is kept as a saved version; offline maps, guides and personal documents use separate storage and are retained.
+
 **Open it:** https://jaybob4321.github.io/smokies-trip/
 
 - Day-by-day itinerary with an animated route map (real OpenStreetMap road and trail data via OSRM)
@@ -36,6 +38,7 @@ npm install
 npx playwright install chromium webkit
 npm run site
 npm run test:offline
+node scripts/test-date-upgrade.mjs
 # PowerShell, to test the WebKit engine too:
 $env:SMOKIES_BROWSER = 'webkit'
 npm run test:offline
